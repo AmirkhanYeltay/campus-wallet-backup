@@ -133,3 +133,23 @@ Persistent Docker volumes are not backups. The three database containers on one 
 - You must understand and be able to modify every part of the submitted code.
 
 The source is syntax-checked reference code. Each student must run their own integration, recovery, failure, and deployment tests and submit actual results.
+
+## Windows troubleshooting
+
+### YugabyteDB restarts with PermissionError
+
+If `yb1` cannot create `/home/yugabyte/yb_data/conf`, assign the data directory to the user that runs the database:
+
+```powershell
+docker compose stop yb1
+$ybOwner = (docker compose run --rm --no-deps --entrypoint sh yb1 -c 'echo $(id -u):$(id -g)').Trim()
+docker compose run --rm --no-deps --user 0:0 --entrypoint chown yb1 $ybOwner /home/yugabyte/yb_data
+docker compose up -d yb1
+docker compose exec yb1 postgres/bin/pg_isready -U yugabyte -h yb1
+```
+
+Continue when the database reports `accepting connections`.
+
+### Host port 8000 is already in use
+
+Use `docker ps` to identify the container publishing port 8000. In this lab run it was `counter-lab-web-2`. After freeing the port, start the API and check `http://localhost:8000/health`. If the API keeps restarting with a Docker name resolution error, recreate the API container with `docker compose up -d --no-deps --force-recreate api` and check `/health` again.
